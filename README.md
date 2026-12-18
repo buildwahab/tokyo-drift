@@ -18,6 +18,10 @@ npm start
 
 Open http://127.0.0.1:4173/. Run npm run build from Source to regenerate the root index.html. The static production deployment serves this single file at the site root.
 
+## Starting a drive
+
+The loading screen opens the garage when the cars and renderer are ready. Use the arrows or A / D to browse cars and press Enter or Next. Pick Performance (73% render scale), Balanced (adaptive, initially 100%) or High (135%). Press Escape or Change car to go back. Select Start driving or press Enter to enter the city. The in-game garage remains a direct car switch.
+
 ## Controls
 
 | Key | Action |
@@ -39,7 +43,7 @@ Open http://127.0.0.1:4173/. Run npm run build from Source to regenerate the roo
 
 Three.js 0.187, WebGPU, Three Shading Language, Web Audio and a 120 Hz vehicle simulation. Blender and Python were used to create the original assets. The editable browser source includes the procedural city, shaders, physics and five GLBs. The build uses esbuild.
 
-The same build averaged **83.9 fps** over ten short, fixed 1920 × 1080 WebGPU driving runs in accelerated headless Chromium on an NVIDIA RTX 3050 Laptop GPU. Individual run averages ranged from 64.1 to 107.8 fps. This previous benchmark excludes load time and does not guarantee a steady frame rate.
+The Spring Edition build before the startup menu update averaged **83.9 fps** over ten short, fixed 1920 × 1080 WebGPU driving runs in accelerated headless Chromium on an NVIDIA RTX 3050 Laptop GPU. Individual run averages ranged from 64.1 to 107.8 fps. This previous benchmark excludes load time and does not guarantee a steady frame rate.
 
 ## Limitations and credits
 

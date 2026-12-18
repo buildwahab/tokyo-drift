@@ -9,10 +9,14 @@ const modes={
 }
 const pad=i=>String(i).padStart(2,'0')
 export const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+const loadStart=performance.now()
 export async function progress(n){
+ const label=n<21?'Starting engine':n<44?'Building Tokyo':n<77?'Lighting streets':n<89?'Loading cars':n<100?'Opening garage':'Ready'
+ $('#load small').textContent=label+'   /   '+n+'%'
  $('#load .bar i').style.width=n+'%'
  await frame()
  if(n===100){
+  await new Promise(resolve=>setTimeout(resolve,Math.max(300,2200-(performance.now()-loadStart))))
   $('#load').style.pointerEvents='none';$('#load').style.opacity=0
   setTimeout(()=>$('#load').hidden=true,520)
  }
@@ -56,7 +60,17 @@ export function setupUI(){
 export function present(game){
  const {menu,garage,car,mode,mute,hide,q}=game
  $('#interface').hidden=hide&&!menu
- $('#play').hidden=!!menu||garage;$('#showroom').hidden=!!menu||!garage
+ const graphics=game.stage==='graphics',setup=!!game.stage
+ $('#steps').hidden=!setup
+ $('#steps').classList.toggle('second',graphics)
+ $('nav').hidden=setup
+ $('#play').hidden=!!menu||garage;$('#showroom').hidden=!!menu||!garage||graphics
+ $('#showroom .accent').textContent=setup?'Next  →':'Drive  ↵'
+ $('#graphics').hidden=!graphics
+ if(graphics){
+  $('#selection').textContent=models[car.id].slice(0,2).join(' ')
+  for(const button of document.querySelectorAll('#presets button'))button.setAttribute('aria-pressed',String(button.dataset.key==='Preset'+q))
+ }
  $('header').hidden=!!menu
  $('#location span').textContent=garage?'Garage B2':stops[game.district||0][0]
  $('#weather').hidden=true;$('#time').setAttribute('aria-expanded','false')

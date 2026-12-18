@@ -39,9 +39,10 @@ export class CameraRig{
   if(this.reset){this.heading=c.yaw;this.blend=this.intro?1:0}
   const lag=MathUtils.euclideanModulo(c.yaw-this.heading+Math.PI,2*Math.PI)-Math.PI
   this.heading+=lag*f
+  this.setupLift=(this.setupLift||0)+((showroom&&this.graphics?1:0)-(this.setupLift||0))*(1-Math.exp(-dt*11))
   if(showroom){
-   lens=43
-   ;[eye,target]=this.pose(c,this.showY??1.23,this.garageZoom,this.showAngle+.055*Math.sin(this.clock*.3),.88,-.04)
+   lens=43+this.setupLift*4
+   ;[eye,target]=this.pose(c,this.showY??1.23,this.garageZoom,this.showAngle+.055*Math.sin(this.clock*.3),.88-this.setupLift*.71,-.04)
   }else if(lookBack){
    ;[eye,target]=this.pose(c,1.42,6.3,c.yaw+Math.PI,1)
   }else if(this.id===0){

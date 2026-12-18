@@ -10,11 +10,12 @@
 </script></head>
 <body>
 <canvas id="street" aria-label="Tokyo free drive. Use WASD or the arrow keys to drive. Press Escape for controls."></canvas>
-<div id="interface">
+<div id="interface" inert>
  <header>
   <div class="brand" aria-label="TOKYO DRIFT">
    <div class="word">TOKY<i></i></div><div>DRIFT</div>
   </div>
+  <div id="steps" hidden><strong>01 <span>Choose car</span></strong><i></i><strong>02 <span>Graphics</span></strong></div>
   <nav>
    <button id="location" title="City map (M)" data-key="KeyM">
     <svg viewBox="0 0 24 24"><path d="M20 10c0 5.2-8 12-8 12S4 15.2 4 10a8 8 0 1116 0z"/><circle cx="12" cy="10" r="2.8"/></svg><span>Shinjuku</span>
@@ -50,12 +51,21 @@
  </div>
  <section id="showroom" hidden>
   <div class="bay"><span id="sequence"></span><span id="manufacturer"></span></div>
-  <div id="carName"></div><div id="model"></div>
+  <div id="carName" aria-live="polite"></div><div id="model"></div>
   <div class="actions">
    <button aria-label="Previous car" data-key="ArrowLeft">‹</button>
    <button aria-label="Next car" data-key="ArrowRight">›</button>
    <button class="accent" data-key="Enter">Drive <span>↵</span></button>
   </div>
+ </section>
+ <section id="graphics" hidden aria-label="Graphics quality">
+  <div id="selection"></div>
+  <div id="presets" role="group" aria-label="Choose graphics quality">
+   <button data-key="Preset1">Performance<small>Smoother play · 73%</small></button>
+   <button data-key="Preset0">Balanced<small>Adaptive · up to 100%</small></button>
+   <button data-key="Preset2">High<small>Sharper detail · 135%</small></button>
+  </div>
+  <div class="bottom"><button data-key="Escape">‹ &nbsp; Change car</button><button class="accent" data-key="Enter">Start driving ↵</button></div>
  </section>
  <section id="menu" hidden>
   <div id="sheet">
@@ -87,6 +97,6 @@
   </div>
  </section>
 </div>
-<div id="load"><div class="brand"><div class="word">TOKY<i></i></div><div>DRIFT</div></div><div class="bar"><i></i></div><small>新宿　 /　 Loading Tokyo</small></div>
+<div id="load"><div class="brand"><div class="word">TOKY<i></i></div><div>DRIFT</div></div><div class="bar"><i></i></div><small role="status">Loading Tokyo</small></div>
 <script type="module" src="src/main.js"></script>
 </body></html>

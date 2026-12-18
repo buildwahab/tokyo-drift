@@ -13,6 +13,7 @@ const options=new URLSearchParams(location.search)
 const canvas=document.getElementById('street')
 const held=new Set(),audio=new EngineAudio(),times=['night','day','sunset']
 const game={
+ stage:'loading',
  car:new Car(ids.includes(options.get('car'))?options.get('car'):'supra'),
  garage:false,mode:times.includes(options.get('mode'))?options.get('mode'):'day',
  menu:'',mute:false,hide:options.has('clean'),saved:null,district:0,q:options.has('hq')?2:0
@@ -70,7 +71,26 @@ function returnToCar(){
  present(game)
 }
 function controls(key,clicked=false){
- if(loading||snap)return
+ if(loading||snap||game.stage==='loading')return
+ if(game.stage){
+  const left=['ArrowLeft','KeyA'].includes(key),right=['ArrowRight','KeyD'].includes(key)
+  if(game.stage==='cars'){
+   if(left||right)choose(ids[(ids.indexOf(game.car.id)+(left?-1:1)+ids.length)%ids.length])
+   if(key==='Enter'){game.stage='graphics';present(game)}
+  }else{
+   const order=[1,0,2]
+   if(key==='Escape')game.stage='cars'
+   else if(left||right||key==='KeyQ')game.q=order[(order.indexOf(game.q)+(left?2:1))%3]
+   else if(/^Preset[012]$/.test(key))game.q=Number(key.at(-1))
+   else if(key==='Enter'){
+    view.adjust([1,.73,1.35][game.q])
+    samples=[];frames=clock=0;game.stage=''
+    garage();game.hide=options.has('clean')
+   }
+   present(game)
+  }
+  return
+ }
  const weather=document.getElementById('weather')
  if(key==='Weather'){
   weather.hidden=!weather.hidden
@@ -137,6 +157,10 @@ function controls(key,clicked=false){
 }
 function events(){
  addEventListener('keydown',e=>{
+  if(game.stage&&e.target.matches('button')&&['Enter','Space'].includes(e.code)){
+   if(e.repeat)e.preventDefault()
+   return
+  }
   if(e.ctrlKey||e.altKey||e.metaKey)return
   if(['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Enter'].includes(e.code))e.preventDefault()
   if(e.repeat)return
@@ -215,9 +239,15 @@ function step(t){
  const road=project(c.x,c.z)
  if(!game.garage&&!game.hide)instruments(game,road)
  audio.update(c,dt,game.garage||road.tunnel,!game.garage&&cam.id===1,1,view.rain)
+ cam.graphics=game.stage==='graphics'
  cam.update(c,dt,game.garage,pressed('KeyB'))
  view.update(c,dt,game.mode,game.garage,game.garage?0:cam.id)
- if(view.frame===3){window.ready=true;progress(100)}
+ if(view.frame===3)progress(100).then(()=>{
+  game.stage='cars';present(game)
+  document.getElementById('interface').inert=false
+  window.ready=true
+ })
+ if(game.stage)return
  clock+=elapsed;frames++
  if(clock>1.2){
   fps=frames/clock;frames=0;clock=0
@@ -232,18 +262,19 @@ async function start(){
  setupUI();await progress(6)
  view=await createRenderer(canvas,progress)
  cam=new CameraRig(view.camera)
- await progress(77);await view.cars.select(game.car.id);await progress(89)
+ await progress(77)
+ for(const id of [...ids.filter(id=>id!==game.car.id),game.car.id])await view.cars.select(id)
+ await progress(89)
  travel(clamp(parseInt(options.get('p'))||0,0,stops.length-1))
- if(options.has('garage'))garage()
+ garage()
  if(options.has('a')){
   const angle=Number(options.get('a'))
   if(game.garage)cam.showAngle=angle
   else {cam.switchTo(3);cam.orbit=angle}
  }
- game.hide=options.has('clean')
  present(game);events()
  console.info('TOKYO DRIFT',view.r.backend.constructor.name)
- window.report=()=>({replay:replay.active,backend:view.r.backend.constructor.name,frame:view.frame,samples,fps,quality:view.quality,camera:angles[cam.id],mode:game.mode,garage:game.garage,menu:game.menu,car:game.car.id,x:game.car.x,z:game.car.z,speed:game.car.speed,rpm:game.car.rpm,drift:game.car.drift,details:view.r.info.render})
+ window.report=()=>({stage:game.stage,replay:replay.active,backend:view.r.backend.constructor.name,frame:view.frame,samples,fps,quality:view.quality,camera:angles[cam.id],mode:game.mode,garage:game.garage,menu:game.menu,car:game.car.id,x:game.car.x,z:game.car.z,speed:game.car.speed,rpm:game.car.rpm,drift:game.car.drift,details:view.r.info.render})
  view.r.setAnimationLoop(step)
 }
 start().catch(error=>{
