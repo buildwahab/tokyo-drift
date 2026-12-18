@@ -44,6 +44,10 @@ function wheel(S,i){
     capacity:rest*S.grip,temperature:34,fx:0,fy:0,spinOut:0,angularSpeed:0}
 }
 
+// Horizontal envelope of each rendered body including mirrors, splitter and wing.
+// Values are half-width, front reach and rear reach in metres.
+const bounds={supra:[1.084,2.444,2.338],r34:[1.053,2.443,2.418],
+ rx7:[1.095,2.33,2.208],ae86:[.964,2.223,2.238],r35:[1.165,2.573,2.478]}
 export class Car {
   constructor(id='supra') {
     this.id=id
@@ -63,6 +67,7 @@ export class Car {
       flutter:0,lastPedal:0,shiftDirection:0,distance:0,drive:0,braking:0,
       rain:0,verticalAccel:0
     })
+    this.contacts(project)
     this.surface(project,1)
     this.pitch=this.groundPitch
     this.roll=this.groundRoll
@@ -163,7 +168,8 @@ export class Car {
       // contact patches lose more grip as the drainage demand rises.
       const thermal=1-.000013*(w.temperature-63)**2
       const grip=1-this.rain*(.075+.089*unit(abs(this.speed)/35))
-      w.capacity=S.grip*grip*w.load*thermal*(w.rest/w.load)**.095
+      // Street tire tune with a small rear grip bias to resist power oversteer.
+      w.capacity=S.grip*(w.front?1.09:1.13)*grip*w.load*thermal*(w.rest/w.load)**.095
     }
   }
   tire(w,u,v,r,share,brake){
@@ -208,14 +214,18 @@ export class Car {
     this.transmission(u,input)
     this.rain=approach(this.rain,unit(input.rain||0),2.8,h)
     const speed=abs(u),beta=atan2(v,max(speed,2))
-    this.steerInput=approach(this.steerInput,limit(input.steer||0),10,h)
+    this.steerInput=approach(this.steerInput,limit(input.steer||0),19,h)
     this.slide=max(this.handbrake,this.slide*exp(-2.3*h))
     // Speed-weighted self alignment follows the front axle through a slide.
     const assist=unit((hypot(u,v)-1.5)/5)*unit((u+1)*.5)
     const frontFlow=atan2(v+S.base*(1-S.front)*r,max(3,speed))
-    const lock=.58/(1+.006*(u*u+v*v))+.041
+    const lock=.625/(1+.005*(u*u+v*v))+.053
     const correction=(frontFlow-.125*r)*assist*unit((abs(beta)+.2*abs(r))*5)
-    this.steer=approach(this.steer,limit(lock*this.steerInput+correction,.69),17,h)
+    this.steer=approach(this.steer,limit(lock*this.steerInput+correction,.69),28,h)
+    // Reserve lateral grip under power on bends. Let the handbrake
+    // release that reserve for deliberate slides.
+    const corner=unit(abs(this.steerInput)*1.6)*unit((speed-3)/7)*(1-unit(this.slide*3))
+    this.drive*=1-.49*corner
     this.loads()
     const [fl,fr,rl,rr]=this.wheels
     // Ackermann geometry varies the two front angles. The limited slip
@@ -241,7 +251,7 @@ export class Car {
     for(const w of this.wheels)moment+=w.x*w.fy-w.y*w.fx
     let angular=moment/(M*S.base*S.base*.236)
     // A stability assist damps overshoot from digital steering inputs.
-    const desired=limit(this.steerInput*(10.5/max(6,speed)+this.slide*.42),1.5)
+    const desired=limit(this.steerInput*(10.9/max(6,speed)+this.slide*.42),1.65)
     angular+=assist*((desired-r)*(2.1+1.6*this.slide)+7*beta+13*sign(beta)*max(0,abs(beta)-.38))
     this.yawRate=limit(r+angular*h,2.1)
     this.vx-=h*(s*fx+c*fy)
@@ -265,13 +275,17 @@ export class Car {
   }
   contacts(project) {
     const S=this.spec, s=sin(this.yaw), c=cos(this.yaw)
-    // Capsule approximation with angular impulses at the contact end.
-    const rad=S.width*.5, reach=S.length*.5-rad
-    for(const k of [reach,-reach,0]) {
-      const x=this.x-s*k,z=this.z-c*k,p=project(x,z,rad)
+    const [width,front,rear]=bounds[this.id]
+    // Resolve end centres first for square impacts, then the corners and
+    // sides. Probe the real ledge on cuttings without shrinking junctions.
+    for(let i=0;i<8;i++){
+      const k=i>=6?0:i%2?-rear:front
+      const side=i<2?0:i<4||i===6?width:-width
+      const rx=-s*k+c*side,rz=-c*k-s*side
+      const x=this.x+rx,z=this.z+rz,p=project(x,z,.075,-1,.48)
       const dx=p.x-x,dz=p.z-z,len=hypot(dx,dz)
       if(len<1e-6) continue
-      const nx=dx/len,nz=dz/len, lever=k*(-nx*c+nz*s)
+      const nx=dx/len,nz=dz/len, lever=rz*nx-rx*nz
       this.x+=dx
       this.z+=dz
       const vn=this.vx*nx+this.vz*nz+lever*this.yawRate

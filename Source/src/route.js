@@ -82,13 +82,15 @@ for(const s of segments){
   bins.get(k).push(s)
  }
 }
-export function project(x,z,radius=0,ignore=-1){
+export function project(x,z,radius=0,ignore=-1,wallClearance=0){
  let min=1e9,px=x,pz=z,y=0,yaw=0,d=0,id=0,tunnel=false,cx=x,cz=z
  for(const s of bins.get(key(x,z))||segments){
   if(s.id===ignore)continue
   const {a,b,dx,dz,len}=s,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/len,0,1)
   const ox=x-a.x-dx*t,oz=z-a.z-dz*t,dist=Math.sqrt(ox*ox+oz*oz)
-  const gap=dist-(s.w+((b.w??s.w)-s.w)*t)+radius
+  // The raised curb, rail and emergency cabinets sit inside the surveyed width.
+  const inset=a.cut||b.cut?wallClearance:0
+  const gap=dist-(s.w+((b.w??s.w)-s.w)*t)+radius+inset
   if(gap>=min)continue
   min=gap;y=a.y+(b.y-a.y)*t;d=a.d||0;id=s.id;tunnel=!!a.tunnel
   yaw=a.yaw??(dx===0?0:-Math.PI/2)

@@ -99,8 +99,8 @@ export class CameraRig{
    if(d<3.1)lens+=8*(3.1-d)
   }
   if(!showroom&&this.id!==1&&this.id!==2){
-   const p=project(eye.x,eye.z,.16)
-   if(p.gap>.22){
+   const p=project(eye.x,eye.z,.19,-1,.5)
+   if(p.gap>0){
     eye.x=p.x;eye.z=p.z
    }
    eye.y=Math.max(eye.y,p.y+.32)
